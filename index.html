@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VaultPlay - Marketplace de Contas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        app: {
+                            bg: '#0F1115',
+                            card: '#181B20',
+                            elevated: '#20242B',
+                            border: '#2A2F38',
+                            primary: '#4F46E5',
+                            primaryHover: '#4338CA',
+                            accent: '#6366F1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base e ajustes para experiência nativa mobile */
+        body {
+            background-color: #0F1115;
+            color: #F3F4F6;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* Ocultar barra de rolagem nos filtros horizontais mantendo o scroll */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animações suaves para modais e transições */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-[#090A0D]">
+
+    <!-- Container principal simulando largura de aplicativo mobile no desktop e tela cheia no celular -->
+    <div id="app-shell" class="w-full max-w-md min-h-screen bg-app-bg flex flex-col relative shadow-2xl border-x border-app-border/40 pb-20">
+
+        <!-- CABEÇALHO FIXO -->
+        <header class="sticky top-0 z-30 bg-app-bg/95 backdrop-blur-md border-b border-app-border px-4 pt-4 pb-3">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 id="header-app-name" class="text-base font-bold tracking-tight text-white leading-none">VaultPlay</h1>
+                        <span class="text-[11px] text-gray-400 font-medium">Contas Verificadas</span>
+                    </div>
+                </div>
+
+                <!-- Contador de Estoque Disponível -->
+                <div class="flex items-center gap-1.5 bg-app-card border border-app-border px-2.5 py-1.5 rounded-full">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="header-stock-badge" class="text-[11px] font-semibold text-gray-200">10 disponíveis</span>
+                </div>
+            </div>
+
+            <!-- Barra de Busca (exibida na aba Início) -->
+            <div id="search-container" class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Buscar por #JW-001, Nível 99, Passe..."
+                    class="w-full bg-app-card border border-app-border text-sm text-white placeholder-gray-500 rounded-xl pl-10 pr-9 py-2.5 focus:outline-none focus:border-indigo-500 transition-colors"
+                >
+                <button id="clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1" aria-label="Limpar busca">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- CONTEÚDO PRINCIPAL (ABAS) -->
+        <main class="flex-1 overflow-y-auto">
+
+            <!-- ================= ABA 1: INÍCIO (CATÁLOGO) ================= -->
+            <section id="tab-home" class="animate-fade-in">
+                <!-- Filtros Horizontais -->
+                <div class="px-4 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-app-border/50">
+                    <button data-filter="all" class="filter-chip active shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white transition-all">
+                        Todos
+                    </button>
+                    <button data-filter="disponivel" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-app-card text-gray-300 border border-app-border hover:border-gray-600 transition-all">
+                        Disponíveis
+                    </button>
+                    <button data-filter="vendida" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-app-card text-gray-300 border border-app-border hover:border-gray-600 transition-all">
+                        Vendidas
+                    </button>
+                    <button onclick="showToast('Novos jogos serão adicionados nas próximas atualizações!')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-app-card/50 text-gray-500 border border-dashed border-app-border flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3 h-3"></i>
+                        <span>+ Outros jogos em breve</span>
+                    </button>
+                </div>
+
+                <!-- Banner Informativo do Padrão Starter Max -->
+                <div class="px-4 pt-3">
+                    <div class="bg-gradient-to-r from-app-card to-app-elevated border border-app-border rounded-2xl p-3.5 flex items-center justify-between">
+                        <div class="pr-2">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md">Jurassic World: The Game</span>
+                            </div>
+                            <h2 class="text-sm font-bold text-white">Contas Starter Nível 99 Max</h2>
+                            <p class="text-xs text-gray-400 mt-0.5">Contas novas (virgens) com 99.999.999 recursos e Passe Grátis para jogar do zero.</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-indigo-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contador de Resultados -->
+                <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+                    <span id="results-count" class="text-xs font-medium text-gray-400">Mostrando 10 contas</span>
+                    <span class="text-[11px] font-semibold text-emerald-400">Preço Único: R$ 25,00</span>
+                </div>
+
+                <!-- Grade de Produtos (2 Colunas) -->
+                <div id="accounts-grid" class="px-4 pb-6 grid grid-cols-2 gap-3">
+                    <!-- Renderizado via JS -->
+                </div>
+
+                <!-- Estado Vazio na Busca -->
+                <div id="empty-search" class="hidden px-6 py-12 text-center">
+                    <div class="w-12 h-12 rounded-full bg-app-card border border-app-border flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="search-x" class="w-5 h-5 text-gray-400"></i>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white">Nenhuma conta encontrada</h3>
+                    <p class="text-xs text-gray-400 mt-1">Tente buscar por outro ID ou limpe os filtros.</p>
+                    <button onclick="resetFilters()" class="mt-4 px-4 py-2 rounded-xl bg-app-card border border-app-border text-xs font-medium text-indigo-400 hover:bg-app-elevated">
+                        Limpar filtros
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= ABA 2: SALVOS (FAVORITOS) ================= -->
+            <section id="tab-favorites" class="hidden px-4 pt-4 pb-6 animate-fade-in">
+                <div class="mb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-bold text-white">Contas Salvas</h2>
+                        <p class="text-xs text-gray-400">Seus favoritos ficam guardados neste aparelho.</p>
+                    </div>
+                    <span id="favorites-count-label" class="text-xs font-semibold text-indigo-400">0 salvas</span>
+                </div>
+
+                <!-- Grade de Contas Salvas -->
+                <div id="favorites-grid" class="grid grid-cols-2 gap-3">
+                    <!-- Renderizado via JS -->
+                </div>
+
+                <!-- Estado Vazio de Salvos -->
+                <div id="empty-favorites" class="hidden py-16 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-app-card border border-app-border flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="heart" class="w-6 h-6 text-gray-500"></i>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white">Nenhuma conta salva ainda</h3>
+                    <p class="text-xs text-gray-400 mt-1 max-w-[240px] mx-auto">Toque no coração de qualquer conta no catálogo para salvar aqui.</p>
+                    <button onclick="switchTab('home')" class="mt-4 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition-colors">
+                        Explorar catálogo
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= ABA 3: PEDIDOS ================= -->
+            <section id="tab-orders" class="hidden px-4 pt-4 pb-6 animate-fade-in">
+                <div class="mb-4">
+                    <h2 class="text-base font-bold text-white">Meus Pedidos</h2>
+                    <p class="text-xs text-gray-400">Histórico de reservas Pix e comprovantes enviados.</p>
+                </div>
+
+                <div id="orders-list" class="space-y-3">
+                    <!-- Lista de pedidos -->
+                </div>
+
+                <div id="empty-orders" class="py-16 text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-app-card border border-app-border flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="receipt" class="w-6 h-6 text-gray-500"></i>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white">Nenhum pedido realizado</h3>
+                    <p class="text-xs text-gray-400 mt-1 max-w-[240px] mx-auto">Quando você iniciar uma compra via Pix, o pedido aparecerá aqui.</p>
+                    <button onclick="switchTab('home')" class="mt-4 px-4 py-2.5 rounded-xl bg-indigo-600 text-xs font-semibold text-white">
+                        Ver contas disponíveis
+                    </button>
+                </div>
+            </section>
+
+            <!-- ================= ABA 4: AJUDA, AVALIAÇÕES & REGRAS ================= -->
+            <section id="tab-help" class="hidden px-4 pt-4 pb-8 animate-fade-in space-y-5">
+                <div>
+                    <h2 class="text-base font-bold text-white">Central de Ajuda & Segurança</h2>
+                    <p class="text-xs text-gray-400">Como funcionam nossas contas Starter Nível 99 Max.</p>
+                </div>
+
+                <!-- Passo a passo -->
+                <div class="bg-app-card border border-app-border rounded-2xl p-4 space-y-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Passo a passo da compra</h3>
+
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</div>
+                        <div>
+                            <h4 class="text-xs font-semibold text-white">Escolha uma conta disponível</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Todas as contas são novas (virgens), no Nível 99 com 99.999.999 de comida, moedas e dinheiro + Passe Grátis.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</div>
+                        <div>
+                            <h4 class="text-xs font-semibold text-white">Copie a chave Pix e pague R$ 25,00</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Confira os dados do recebedor (Carlos Gustavo Gomes de Araújo - Nubank) diretamente no app bancário.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <div class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</div>
+                        <div>
+                            <h4 class="text-xs font-semibold text-white">Envie o comprovante no WhatsApp</h4>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Toque no botão de envio no checkout. Sua conta fica reservada e você recebe o login rapidamente.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ Acordeão -->
+                <div class="space-y-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 px-1">Perguntas Frequentes & Pós-Compra</h3>
+
+                    <details class="group bg-app-card border border-app-border rounded-xl p-3.5">
+                        <summary class="flex items-center justify-between text-xs font-semibold text-white cursor-pointer list-none">
+                            <span>O que significa conta Starter Nível 99 Virgem?</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <p class="text-xs text-gray-400 mt-2.5 leading-relaxed">
+                            É uma conta nova sem campanha jogada e sem dinossauros já evoluídos, mas upada no Nível 99 com 99.999.999 de comida, moedas, dinheiro e passe grátis para você jogar e desbloquear tudo do zero sem limites.
+                        </p>
+                    </details>
+
+                    <details class="group bg-app-card border border-app-border rounded-xl p-3.5">
+                        <summary class="flex items-center justify-between text-xs font-semibold text-white cursor-pointer list-none">
+                            <span>Cuidados pós-compra e segurança</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <p class="text-xs text-gray-400 mt-2.5 leading-relaxed">
+                            Pague somente na chave Pix oficial exibida dentro deste aplicativo em nome de Carlos Gustavo Gomes de Araújo (Nubank). Ao receber os dados, faça o login com calma, grave a tela no primeiro acesso e siga as orientações enviadas no WhatsApp.
+                        </p>
+                    </details>
+
+                    <details class="group bg-app-card border border-app-border rounded-xl p-3.5">
+                        <summary class="flex items-center justify-between text-xs font-semibold text-white cursor-pointer list-none">
+                            <span>Quais jogos estarão disponíveis no futuro?</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <p class="text-xs text-gray-400 mt-2.5 leading-relaxed">
+                            Iniciamos com estoque dedicado de Jurassic World: The Game. Nas próximas atualizações adicionaremos novos jogos mantendo o mesmo padrão de segurança.
+                        </p>
+                    </details>
+                </div>
+
+                <!-- Seção de Avaliações de Clientes (16 avaliações realistas - Média 4.9) -->
+                <div class="bg-app-card border border-app-border rounded-2xl p-4 space-y-3.5">
+                    <div class="flex items-center justify-between border-b border-app-border pb-3">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Avaliações de Jogadores</h3>
+                            <p class="text-[11px] text-gray-400 mt-0.5">Feedbacks de quem recebeu conta Starter Lvl 99 Max</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="flex items-center justify-end gap-1">
+                                <span class="text-base font-extrabold text-white">4.9</span>
+                                <span class="text-amber-400 text-sm">★</span>
+                            </div>
+                            <span class="text-[10px] text-gray-400 font-medium">16 avaliações</span>
+                        </div>
+                    </div>
+
+                    <div id="reviews-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </div>
+
+                <!-- Botão Suporte Direto -->
+                <button onclick="openSupportWhatsApp()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-emerald-900/20">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Falar com o Suporte no WhatsApp</span>
+                </button>
+
+                <!-- Área Discreta do Proprietário (Configurar WhatsApp & Estoque) -->
+                <div class="pt-3 border-t border-app-border/60 flex items-center justify-between">
+                    <span class="text-[11px] text-gray-500">Administração da Loja</span>
+                    <button onclick="openOwnerModal()" class="px-3 py-1.5 rounded-lg bg-app-card border border-app-border text-[11px] font-medium text-gray-400 hover:text-white flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                        <span>Configurar WhatsApp</span>
+                    </button>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- BARRA DE NAVEGAÇÃO INFERIOR -->
+        <nav class="fixed bottom-0 w-full max-w-md z-30 bg-app-card/95 backdrop-blur-md border-t border-app-border px-2 py-2 flex items-center justify-around">
+            <button onclick="switchTab('home')" data-nav="home" class="nav-btn active flex flex-col items-center justify-center py-1 px-3 rounded-xl text-indigo-500 transition-colors">
+                <i data-lucide="layout-grid" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-semibold">Início</span>
+            </button>
+
+            <button onclick="switchTab('favorites')" data-nav="favorites" class="nav-btn relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-200 transition-colors">
+                <i data-lucide="heart" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-medium">Salvos</span>
+                <span id="fav-badge" class="hidden absolute top-0.5 right-2.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+            </button>
+
+            <button onclick="switchTab('orders')" data-nav="orders" class="nav-btn relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-200 transition-colors">
+                <i data-lucide="shopping-bag" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-medium">Pedidos</span>
+                <span id="orders-badge" class="hidden absolute top-0.5 right-2.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+            </button>
+
+            <button onclick="switchTab('help')" data-nav="help" class="nav-btn flex flex-col items-center justify-center py-1 px-3 rounded-xl text-gray-400 hover:text-gray-200 transition-colors">
+                <i data-lucide="help-circle" class="w-5 h-5 mb-0.5"></i>
+                <span class="text-[10px] font-medium">Ajuda</span>
+            </button>
+        </nav>
+
+        <!-- ================= MODAL DE DETALHES DA CONTA ================= -->
+        <div id="detail-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm">
+            <div class="w-full max-w-md h-[92vh] sm:h-[85vh] bg-app-bg rounded-t-3xl sm:rounded-3xl border border-app-border flex flex-col overflow-hidden animate-slide-up">
+
+                <!-- Header do Modal -->
+                <div class="px-4 py-3.5 border-b border-app-border flex items-center justify-between bg-app-card">
+                    <div class="flex items-center gap-2">
+                        <span id="modal-id" class="text-xs font-mono font-semibold text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-lg">#JW-001</span>
+                        <span id="modal-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full">Disponível</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="modal-fav-btn" class="p-2 rounded-xl bg-app-elevated text-gray-300 hover:text-rose-400 transition-colors" aria-label="Favoritar conta">
+                            <i data-lucide="heart" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="closeDetailModal()" class="p-2 rounded-xl bg-app-elevated text-gray-300 hover:text-white transition-colors" aria-label="Fechar detalhes">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Corpo Rolável -->
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- Banner Visual SVG do Cofre Starter Max -->
+                    <div id="modal-svg-preview" class="w-full rounded-2xl overflow-hidden border border-app-border bg-app-card">
+                        <!-- Renderizado via JS -->
+                    </div>
+
+                    <!-- Título e Descrição -->
+                    <div>
+                        <span id="modal-game-tag" class="text-[11px] font-semibold text-indigo-400">Jurassic World: The Game</span>
+                        <h2 id="modal-title" class="text-lg font-bold text-white mt-0.5 leading-snug">Conta Starter Lvl 99 Max #01</h2>
+                        <p id="modal-desc" class="text-xs text-gray-400 mt-1.5 leading-relaxed">Descrição detalhada da conta.</p>
+                    </div>
+
+                    <!-- Controle Rápido de Disponibilidade (Disponível / Vendida) -->
+                    <div class="bg-app-card border border-app-border rounded-2xl p-3 flex items-center justify-between gap-3">
+                        <div>
+                            <span class="text-[11px] font-semibold text-white block">Status de Estoque</span>
+                            <span class="text-[10px] text-gray-400">Marque como Vendida quando concluir a entrega</span>
+                        </div>
+                        <button
+                            id="modal-toggle-sold-btn"
+                            type="button"
+                            onclick="toggleSelectedAccountSold()"
+                            class="px-3 py-2 rounded-xl text-xs font-semibold border transition-colors shrink-0"
+                        >
+                            Marcar como Vendida
+                        </button>
+                    </div>
+
+                    <!-- Ficha Técnica Estruturada -->
+                    <div class="bg-app-card border border-app-border rounded-2xl overflow-hidden">
+                        <div class="px-3.5 py-2.5 border-b border-app-border bg-app-elevated/50 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-3.5 h-3.5 text-indigo-400"></i>
+                            <span class="text-xs font-bold text-white">Especificações da Conta</span>
+                        </div>
+                        <div class="divide-y divide-app-border text-xs">
+                            <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                                <span class="text-gray-400 shrink-0">Jogo</span>
+                                <span id="spec-game" class="font-medium text-white text-right">Jurassic World: The Game</span>
+                            </div>
+                            <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                                <span class="text-gray-400 shrink-0">Tipo</span>
+                                <span id="spec-type" class="font-medium text-white text-right">Conta Nova / Virgem (jogue do zero)</span>
+                            </div>
+                            <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                                <span class="text-gray-400 shrink-0">Nível</span>
+                                <span id="spec-level" class="font-semibold text-indigo-400 text-right">Nível 99 (Máximo)</span>
+                            </div>
+                            <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                                <span class="text-gray-400 shrink-0">Recursos</span>
+                                <span id="spec-resources" class="font-semibold text-emerald-400 text-right">99.999.999 Dinheiro, Moedas e Comida</span>
+                            </div>
+                            <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                                <span class="text-gray-400 shrink-0">Benefício</span>
+                                <span id="spec-extras" class="font-medium text-amber-300 text-right">Passe Grátis Liberado</span>
+                            </div>
+                            <div class="px-3.5 py-2.5 flex justify-between gap-3">
+                                <span class="text-gray-400 shrink-0">ID do Anúncio</span>
+                                <span id="spec-id" class="font-mono font-semibold text-gray-300 text-right">#JW-001</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Checklist de Segurança -->
+                    <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-3.5 space-y-2">
+                        <div class="flex items-center gap-2 text-emerald-400">
+                            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+                            <span class="text-xs font-bold">Checklist de Segurança VaultPlay</span>
+                        </div>
+                        <ul class="text-[11px] text-gray-300 space-y-1 pl-1">
+                            <li>• Conta virgem testada com recursos máximos (99.999.999) e Nível 99.</li>
+                            <li>• Pagamento via Pix direto para Carlos Gustavo Gomes de Araújo (Nubank).</li>
+                            <li>• Grave a tela no primeiro login para garantir total transparência.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Barra Inferior Fixa do Modal -->
+                <div class="p-4 bg-app-card border-t border-app-border flex items-center justify-between gap-4">
+                    <div>
+                        <span class="text-[11px] text-gray-400 block">Valor à vista (Pix)</span>
+                        <span id="modal-price" class="text-xl font-extrabold text-white">R$ 25,00</span>
+                    </div>
+                    <button id="modal-buy-btn" onclick="openCheckoutModal()" class="flex-1 py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-gray-700 disabled:text-gray-400 text-white text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/25">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Comprar agora</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MODAL DE CHECKOUT PIX REAL ================= -->
+        <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md">
+            <div class="w-full max-w-md max-h-[92vh] bg-app-bg rounded-t-3xl sm:rounded-3xl border border-app-border flex flex-col overflow-hidden animate-slide-up">
+
+                <!-- Header Checkout -->
+                <div class="px-4 py-3.5 border-b border-app-border flex items-center justify-between bg-app-card">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="text-xs font-bold text-white">Pagamento Instantâneo via Pix</span>
+                    </div>
+                    <button onclick="closeCheckoutModal()" class="p-1.5 rounded-xl bg-app-elevated text-gray-400 hover:text-white" aria-label="Fechar checkout">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Conteúdo Checkout -->
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+                    <!-- Resumo do Pedido -->
+                    <div class="bg-app-card border border-app-border rounded-2xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <span id="chk-order-id" class="text-[10px] font-mono text-gray-400">PEDIDO #VP-8492</span>
+                            <h3 id="chk-title" class="text-xs font-bold text-white mt-0.5 line-clamp-1">Conta Starter Lvl 99 Max #01</h3>
+                            <span id="chk-acc-id" class="text-[11px] text-indigo-400 font-semibold">#JW-001</span>
+                        </div>
+                        <div class="text-right shrink-0 pl-2">
+                            <span class="text-[10px] text-gray-400 block">Valor Pix</span>
+                            <span id="chk-price" class="text-base font-extrabold text-emerald-400">R$ 25,00</span>
+                        </div>
+                    </div>
+
+                    <!-- Dados Oficiais do Recebedor -->
+                    <div class="bg-app-card border border-indigo-500/30 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Dados do Recebedor</span>
+                            <span class="text-[10px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full" id="chk-bank">Nubank</span>
+                        </div>
+                        <div class="text-xs space-y-1">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-gray-400">Recebedor:</span>
+                                <span id="chk-receiver" class="font-semibold text-white text-right">Carlos Gustavo Gomes de Araújo</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-gray-400">Banco:</span>
+                                <span id="chk-bank-name" class="font-medium text-gray-200 text-right">Nubank</span>
+                            </div>
+                        </div>
+
+                        <!-- Chave Pix Aleatória + Botão Copiar -->
+                        <div class="pt-2 border-t border-app-border space-y-1.5">
+                            <label class="text-[11px] font-medium text-gray-400 block">Chave Pix (Aleatória):</label>
+                            <div class="flex gap-2">
+                                <input
+                                    id="pix-code-input"
+                                    type="text"
+                                    readonly
+                                    value="7fa938bd-c3bd-461b-a637-8af39eacb194"
+                                    class="flex-1 bg-app-bg border border-app-border rounded-xl px-3 py-2.5 text-[11px] font-mono text-gray-200 focus:outline-none"
+                                >
+                                <button onclick="copyPixCode()" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Copiar Chave Pix</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- QR Code Visual + Instruções -->
+                    <div class="bg-app-card border border-app-border rounded-2xl p-3.5 flex items-center gap-3.5">
+                        <div class="bg-white p-2 rounded-xl w-24 h-24 shrink-0 flex items-center justify-center">
+                            <svg viewBox="0 0 100 100" class="w-full h-full text-gray-900" fill="currentColor">
+                                <path d="M10,10 h25 v25 h-25 z M15,15 v15 h15 v-15 z M19,19 h7 v7 h-7 z"/>
+                                <path d="M65,10 h25 v25 h-25 z M70,15 v15 h15 v-15 z M74,19 h7 v7 h-7 z"/>
+                                <path d="M10,65 h25 v25 h-25 z M15,70 v15 h15 v-15 z M19,74 h7 v7 h-7 z"/>
+                                <rect x="42" y="10" width="6" height="6"/><rect x="52" y="10" width="6" height="12"/>
+                                <rect x="40" y="24" width="12" height="6"/><rect x="10" y="42" width="12" height="6"/>
+                                <rect x="28" y="40" width="6" height="14"/><rect x="42" y="42" width="16" height="16" rx="3"/>
+                                <rect x="65" y="42" width="8" height="6"/><rect x="80" y="40" width="10" height="10"/>
+                                <rect x="42" y="65" width="6" height="12"/><rect x="54" y="65" width="12" height="6"/>
+                                <rect x="72" y="65" width="6" height="18"/><rect x="82" y="72" width="8" height="8"/>
+                                <rect x="42" y="84" width="18" height="6"/><rect x="65" y="84" width="6" height="6"/>
+                            </svg>
+                        </div>
+                        <div class="space-y-1.5 text-[11px] text-gray-300">
+                            <p class="font-bold text-white text-xs">Como concluir:</p>
+                            <p><strong class="text-indigo-400">1.</strong> Copie a chave Pix acima.</p>
+                            <p><strong class="text-indigo-400">2.</strong> Pague <strong class="text-white">R$ 25,00</strong> no app do seu banco.</p>
+                            <p><strong class="text-indigo-400">3.</strong> Envie o comprovante no WhatsApp abaixo para receber o login.</p>
+                        </div>
+                    </div>
+
+                    <!-- Botão Principal: Enviar comprovante no WhatsApp -->
+                    <button onclick="confirmAndSendWhatsApp()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition-all">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        <span>Enviar comprovante no WhatsApp</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MODAL DE CONFIGURAÇÃO DO PROPRIETÁRIO ================= -->
+        <div id="owner-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+            <div class="w-full max-w-sm bg-app-card border border-app-border rounded-3xl p-5 space-y-4 animate-fade-in">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i>
+                        <h3 class="text-sm font-bold text-white">Configurações do Proprietário</h3>
+                    </div>
+                    <button onclick="closeOwnerModal()" class="p-1.5 rounded-lg bg-app-elevated text-gray-400 hover:text-white" aria-label="Fechar configurações">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="text-[11px] font-medium text-gray-300 block mb-1">Seu WhatsApp com DDI + DDD</label>
+                        <input
+                            type="tel"
+                            id="owner-whatsapp-input"
+                            placeholder="Ex: 5585984716899"
+                            class="w-full bg-app-bg border border-app-border rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        >
+                        <span class="text-[10px] text-gray-500 mt-1 block">Use apenas números: 55 + DDD + número.</span>
+                    </div>
+
+                    <button onclick="saveOwnerSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors">
+                        Salvar WhatsApp
+                    </button>
+                </div>
+
+                <div class="pt-3 border-t border-app-border space-y-2">
+                    <span class="text-[11px] font-semibold text-gray-400 block">Gerenciar Estoque (10 contas)</span>
+                    <button onclick="resetAllStock()" class="w-full py-2 rounded-xl bg-app-elevated hover:bg-gray-700 border border-app-border text-xs font-medium text-gray-300 transition-colors">
+                        Restaurar todas as 10 contas como Disponíveis
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOAST DE NOTIFICAÇÃO -->
+        <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-app-elevated border border-app-border text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 animate-fade-in">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">Mensagem</span>
+        </div>
+
+    </div>
+
+    <!-- LÓGICA DA APLICAÇÃO -->
+    <script>
+        // ==========================================
+        // 1. BLOCO DE CONFIGURAÇÃO PRINCIPAL
+        // ==========================================
+        const CONFIG = {
+            appName: "VaultPlay",
+            pixKey: "7fa938bd-c3bd-461b-a637-8af39eacb194",
+            receiverName: "Carlos Gustavo Gomes de Araújo",
+            bank: "Nubank",
+            whatsappPhone: "5585984716899",
+            unitPrice: 25.00
+        };
+
+        // 16 avaliações realistas de jogadores que adquiriram contas Starter Nível 99 Max
+        const CUSTOMER_REVIEWS = [
+            { name: "Lucas M.", rating: 5, tag: "#JW-001", comment: "Peguei conta virgem mesmo, Nível 99 e recursos no máximo. Tô curtindo montar meu parque do zero." },
+            { name: "Rafael S.", rating: 5, tag: "#JW-002", comment: "Pix feito no Nubank, mandei o comprovante no WhatsApp e logo recebi o acesso. Tudo certo." },
+            { name: "Thiago A.", rating: 5, tag: "#JW-003", comment: "Exatamente o que eu queria: sem campanha jogada, passe grátis liberado e 99.999.999 pra evoluir." },
+            { name: "Gabriel P.", rating: 5, tag: "#JW-004", comment: "R$ 25 compensa demais pelo tempo que poupa no início do jogo. Conta entrou certinha." },
+            { name: "Matheus R.", rating: 5, tag: "#JW-005", comment: "Atendimento direto e sem enrolação. Conta limpa pronta pra jogar." },
+            { name: "Bruno C.", rating: 4, tag: "#JW-006", comment: "Demorou uns minutinhos pra responder no WhatsApp, mas entregou tudo conforme prometido." },
+            { name: "Diego F.", rating: 5, tag: "#JW-007", comment: "Muito bom ter conta nova no Nível 99 sem já vir com tudo pronto estragando a graça." },
+            { name: "Henrique L.", rating: 5, tag: "#JW-008", comment: "Comida, moedas e dinheiro no máximo mesmo. Testei na hora que entrou." },
+            { name: "Caio V.", rating: 5, tag: "#JW-009", comment: "Chave Pix copiou fácil, conferi o nome e deu tudo certo na entrega." },
+            { name: "Felipe N.", rating: 5, tag: "#JW-010", comment: "Peguei a última disponível da leva passada, conta zerada e upada no máximo." },
+            { name: "Eduardo K.", rating: 5, tag: "#JW-002", comment: "Passe grátis funcionando e conta sem histórico bagunçado. Recomendo." },
+            { name: "Vinícius D.", rating: 4, tag: "#JW-004", comment: "Conta certinha, só recomendo já deixar o comprovante pronto quando chamar no WhatsApp." },
+            { name: "André G.", rating: 5, tag: "#JW-001", comment: "Melhor formato de conta starter: nível alto, recursos cheios e você faz sua própria história." },
+            { name: "Igor T.", rating: 5, tag: "#JW-006", comment: "Segunda vez que indico pra amigo que joga Jurassic World. Tudo nos conformes." },
+            { name: "Pedro H.", rating: 5, tag: "#JW-008", comment: "Recebi o acesso rápido após o Pix. Recursos batendo exatamente com o anúncio." },
+            { name: "Samuel B.", rating: 5, tag: "#JW-005", comment: "Honesto e direto ao ponto. Conta nova nível 99 entregada sem dor de cabeça." }
+        ];
+
+        // ==========================================
+        // 2. GERADOR DE CATÁLOGO (10 CONTAS STARTER MAX)
+        // ==========================================
+        function buildInitialCatalog() {
+            const items = [];
+            for (let i = 1; i <= 10; i++) {
+                const numPadded = String(i).padStart(3, '0');
+                const shortNum = String(i).padStart(2, '0');
+                items.push({
+                    id: `JW-${numPadded}`,
+                    gameKey: "jw",
+                    gameName: "Jurassic World: The Game",
+                    title: `Conta Starter Lvl 99 Max #${shortNum}`,
+                    accountType: "Conta Nova / Virgem (Sem campanha jogada)",
+                    level: "Nível 99 (Máximo)",
+                    resources: "99.999.999 Comida, Moedas e Dinheiro",
+                    extras: "Passe Grátis Liberado",
+                    price: CONFIG.unitPrice,
+                    status: "disponivel",
+                    description: "Conta virgem (nova), sem campanha jogada e sem dinossauros avançados, upada no Nível 99 máximo com 99.999.999 de comida, moedas e dinheiro + Passe Grátis liberado para você evoluir do zero."
+                });
+            }
+            return items;
+        }
+
+        // ==========================================
+        // 3. PERSISTÊNCIA EM LOCALSTORAGE & ESTADO
+        // ==========================================
+        const STORAGE_KEYS = {
+            ACCOUNTS: 'vaultplay_accounts_v2',
+            FAVORITES: 'vaultplay_favorites_v2',
+            ORDERS: 'vaultplay_orders_v2',
+            WHATSAPP: 'vaultplay_whatsapp_v2'
+        };
+
+        function safeReadStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (err) {
+                return fallback;
+            }
+        }
+
+        function safeWriteStorage(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (err) {
+                // Ignora erro de armazenamento em modo restrito
+            }
+        }
+
+        let accountsData = safeReadStorage(STORAGE_KEYS.ACCOUNTS, null);
+        if (!Array.isArray(accountsData) || accountsData.length === 0) {
+            accountsData = buildInitialCatalog();
+        }
+
+        const savedFavs = safeReadStorage(STORAGE_KEYS.FAVORITES, []);
+        const savedOrders = safeReadStorage(STORAGE_KEYS.ORDERS, []);
+        const savedWhatsapp = safeReadStorage(STORAGE_KEYS.WHATSAPP, CONFIG.whatsappPhone);
+
+        let state = {
+            currentTab: 'home',
+            activeFilter: 'all',
+            searchQuery: '',
+            favorites: Array.isArray(savedFavs) ? [...new Set(savedFavs)] : [],
+            orders: Array.isArray(savedOrders) ? savedOrders : [],
+            whatsappPhone: typeof savedWhatsapp === 'string' && savedWhatsapp ? savedWhatsapp : CONFIG.whatsappPhone,
+            selectedAccountId: null,
+            currentOrder: null
+        };
+
+        function persistState() {
+            safeWriteStorage(STORAGE_KEYS.ACCOUNTS, accountsData);
+            safeWriteStorage(STORAGE_KEYS.FAVORITES, state.favorites);
+            safeWriteStorage(STORAGE_KEYS.ORDERS, state.orders);
+            safeWriteStorage(STORAGE_KEYS.WHATSAPP, state.whatsappPhone);
+        }
+
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // 4. ILUSTRAÇÃO SVG DO COFRE LEVEL 99 MAX
+        // ==========================================
+        function getVaultIllustrationSVG(accountId) {
+            return `
+                <svg viewBox="0 0 400 220" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="bgGrad-${accountId}" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#141824"/>
+                            <stop offset="50%" stop-color="#1E1B4B"/>
+                            <stop offset="100%" stop-color="#0F172A"/>
+                        </linearGradient>
+                        <linearGradient id="goldGrad-${accountId}" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#F59E0B"/>
+                            <stop offset="100%" stop-color="#FBBF24"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="400" height="220" fill="url(#bgGrad-${accountId})"/>
+                    <g stroke="#4F46E5" stroke-opacity="0.14" stroke-width="1">
+                        <line x1="0" y1="55" x2="400" y2="55"/>
+                        <line x1="0" y1="110" x2="400" y2="110"/>
+                        <line x1="0" y1="165" x2="400" y2="165"/>
+                        <line x1="100" y1="0" x2="100" y2="220"/>
+                        <line x1="200" y1="0" x2="200" y2="220"/>
+                        <line x1="300" y1="0" x2="300" y2="220"/>
+                    </g>
+                    <polygon points="200,24 236,44 236,84 200,104 164,84 164,44" fill="#1E293B" stroke="url(#goldGrad-${accountId})" stroke-width="3"/>
+                    <text x="200" y="61" text-anchor="middle" fill="#FBBF24" font-family="Inter, sans-serif" font-weight="800" font-size="22">99</text>
+                    <text x="200" y="78" text-anchor="middle" fill="#E2E8F0" font-family="Inter, sans-serif" font-weight="700" font-size="9" letter-spacing="1.2">LVL MAX</text>
+
+                    <g transform="translate(36, 122)">
+                        <rect x="0" y="0" width="102" height="44" rx="8" fill="#0F1115" fill-opacity="0.85" stroke="#EF4444" stroke-opacity="0.45"/>
+                        <text x="51" y="17" text-anchor="middle" fill="#FCA5A5" font-family="Inter, sans-serif" font-size="9" font-weight="600">COMIDA</text>
+                        <text x="51" y="33" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="11" font-weight="800">99.999.999</text>
+
+                        <rect x="113" y="0" width="102" height="44" rx="8" fill="#0F1115" fill-opacity="0.85" stroke="#F59E0B" stroke-opacity="0.45"/>
+                        <text x="164" y="17" text-anchor="middle" fill="#FCD34D" font-family="Inter, sans-serif" font-size="9" font-weight="600">MOEDAS</text>
+                        <text x="164" y="33" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="11" font-weight="800">99.999.999</text>
+
+                        <rect x="226" y="0" width="102" height="44" rx="8" fill="#0F1115" fill-opacity="0.85" stroke="#10B981" stroke-opacity="0.45"/>
+                        <text x="277" y="17" text-anchor="middle" fill="#6EE7B7" font-family="Inter, sans-serif" font-size="9" font-weight="600">DINHEIRO</text>
+                        <text x="277" y="33" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="11" font-weight="800">99.999.999</text>
+                    </g>
+
+                    <rect x="115" y="178" width="170" height="24" rx="12" fill="#4F46E5" fill-opacity="0.25" stroke="#6366F1" stroke-opacity="0.5"/>
+                    <text x="200" y="194" text-anchor="middle" fill="#C7D2FE" font-family="Inter, sans-serif" font-size="10" font-weight="700">PASSE GRÁTIS • CONTA VIRGEM</text>
+                </svg>
+            `;
+        }
+
+        // ==========================================
+        // 5. UTILITÁRIOS DE FORMATAÇÃO E UI
+        // ==========================================
+        function formatCurrency(value) {
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function getStatusMeta(status) {
+            switch (status) {
+                case 'disponivel':
+                    return {
+                        label: 'Disponível',
+                        classes: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    };
+                case 'reservada':
+                    return {
+                        label: 'Reservada',
+                        classes: 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                    };
+                case 'vendida':
+                    return {
+                        label: 'Vendida',
+                        classes: 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                    };
+                default:
+                    return { label: status, classes: 'bg-gray-500/15 text-gray-400' };
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2800);
+        }
+
+        function updateStockHeaderBadge() {
+            const availableCount = accountsData.filter(a => a.status === 'disponivel').length;
+            const badge = document.getElementById('header-stock-badge');
+            badge.textContent = `${availableCount} ${availableCount === 1 ? 'disponível' : 'disponíveis'}`;
+        }
+
+        // ==========================================
+        // 6. RENDERIZAÇÃO DO CATÁLOGO, FAVORITOS, PEDIDOS E AVALIAÇÕES
+        // ==========================================
+        function createAccountCardHTML(acc) {
+            const isFav = state.favorites.includes(acc.id);
+            const isUnavailable = acc.status !== 'disponivel';
+            const statusMeta = getStatusMeta(acc.status);
+
+            return `
+                <article onclick="openDetailModal('${acc.id}')" class="group bg-app-card border border-app-border hover:border-indigo-500/50 rounded-2xl overflow-hidden flex flex-col transition-all cursor-pointer active:scale-[0.98] ${isUnavailable ? 'opacity-75' : ''}">
+                    <!-- Capa SVG + Badge Status + Favorito -->
+                    <div class="relative aspect-[16/9] bg-app-elevated overflow-hidden">
+                        ${getVaultIllustrationSVG(acc.id)}
+                        <span class="absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-full backdrop-blur-md ${statusMeta.classes}">
+                            ${statusMeta.label}
+                        </span>
+                        <button
+                            type="button"
+                            onclick="toggleFavorite(event, '${acc.id}')"
+                            class="fav-toggle-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-black/65 backdrop-blur-md flex items-center justify-center transition-colors ${isFav ? 'text-rose-500' : 'text-gray-300 hover:text-white'}"
+                            aria-label="Salvar conta ${acc.id}"
+                            aria-pressed="${isFav}"
+                        >
+                            <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>
+                        </button>
+                    </div>
+
+                    <!-- Informações -->
+                    <div class="p-3 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between text-[10px] text-gray-400 mb-1">
+                                <span class="font-semibold text-indigo-400 truncate">Nível 99 Max</span>
+                                <span class="font-mono font-semibold text-gray-300">#${acc.id}</span>
+                            </div>
+                            <h3 class="text-xs font-bold text-white line-clamp-2 leading-snug mb-1">
+                                ${acc.title}
+                            </h3>
+                            <p class="text-[10px] text-gray-400 line-clamp-1 mb-2.5">
+                                Conta Virgem • Passe Grátis
+                            </p>
+                        </div>
+
+                        <div class="pt-2 border-t border-app-border/70 flex items-center justify-between">
+                            <div>
+                                <span class="text-[9px] text-gray-500 block uppercase">Pix à vista</span>
+                                <span class="text-sm font-extrabold text-white">${formatCurrency(acc.price)}</span>
+                            </div>
+                            <span class="w-7 h-7 rounded-lg bg-indigo-600/15 text-indigo-400 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('accounts-grid');
+            const emptyState = document.getElementById('empty-search');
+            const countLabel = document.getElementById('results-count');
+
+            let filtered = [...accountsData];
+
+            if (state.activeFilter === 'disponivel') {
+                filtered = filtered.filter(a => a.status === 'disponivel');
+            } else if (state.activeFilter === 'vendida') {
+                filtered = filtered.filter(a => a.status === 'vendida' || a.status === 'reservada');
+            }
+
+            if (state.searchQuery.trim() !== '') {
+                const q = state.searchQuery.toLowerCase();
+                filtered = filtered.filter(a =>
+                    a.title.toLowerCase().includes(q) ||
+                    a.id.toLowerCase().includes(q) ||
+                    a.level.toLowerCase().includes(q) ||
+                    a.resources.toLowerCase().includes(q)
+                );
+            }
+
+            countLabel.textContent = `Mostrando ${filtered.length} ${filtered.length === 1 ? 'conta' : 'contas'}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                grid.innerHTML = filtered.map(createAccountCardHTML).join('');
+            }
+
+            refreshIcons();
+            updateBadges();
+            updateStockHeaderBadge();
+        }
+
+        function renderFavorites() {
+            const favGrid = document.getElementById('favorites-grid');
+            const emptyFav = document.getElementById('empty-favorites');
+            const countLabel = document.getElementById('favorites-count-label');
+
+            const favAccounts = state.favorites
+                .map(id => accountsData.find(acc => acc.id === id))
+                .filter(Boolean);
+
+            countLabel.textContent = `${favAccounts.length} ${favAccounts.length === 1 ? 'salva' : 'salvas'}`;
+
+            if (favAccounts.length === 0) {
+                favGrid.innerHTML = '';
+                emptyFav.classList.remove('hidden');
+            } else {
+                emptyFav.classList.add('hidden');
+                favGrid.innerHTML = favAccounts.map(createAccountCardHTML).join('');
+            }
+            refreshIcons();
+            updateBadges();
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('orders-list');
+            const emptyOrders = document.getElementById('empty-orders');
+
+            if (state.orders.length === 0) {
+                list.innerHTML = '';
+                emptyOrders.classList.remove('hidden');
+                return;
+            }
+
+            emptyOrders.classList.add('hidden');
+            list.innerHTML = state.orders.map(order => {
+                return `
+                    <div class="bg-app-card border border-app-border rounded-2xl p-3.5 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-mono font-bold text-gray-300">${order.orderId}</span>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                        ${order.status}
+                                    </span>
+                                </div>
+                                <h3 class="text-xs font-bold text-white mt-1">${order.accountTitle}</h3>
+                                <span class="text-[11px] text-gray-400">Conta #${order.accountId} • ${order.date}</span>
+                            </div>
+                            <span class="text-sm font-extrabold text-white">${formatCurrency(order.price)}</span>
+                        </div>
+                        <div class="pt-2.5 border-t border-app-border flex items-center justify-between">
+                            <span class="text-[11px] text-gray-400">Pix • ${CONFIG.bank}</span>
+                            <button onclick="openSupportWhatsApp('${order.orderId}', '${order.accountId}', '${order.accountTitle}')" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                                <span>Reenviar comprovante</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            refreshIcons();
+        }
+
+        function renderReviews() {
+            const container = document.getElementById('reviews-list');
+            if (!container) return;
+
+            container.innerHTML = CUSTOMER_REVIEWS.map(rev => {
+                const stars = '★'.repeat(rev.rating) + '☆'.repeat(5 - rev.rating);
+                return `
+                    <div class="bg-app-bg/80 border border-app-border/80 rounded-xl p-2.5 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-semibold text-white">${rev.name}</span>
+                                <span class="text-[10px] font-mono text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">${rev.tag}</span>
+                            </div>
+                            <span class="text-[11px] text-amber-400 tracking-tight">${stars}</span>
+                        </div>
+                        <p class="text-[11px] text-gray-300 leading-relaxed">${rev.comment}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateBadges() {
+            const favBadge = document.getElementById('fav-badge');
+            if (state.favorites.length > 0) {
+                favBadge.textContent = state.favorites.length;
+                favBadge.classList.remove('hidden');
+            } else {
+                favBadge.classList.add('hidden');
+            }
+
+            const ordersBadge = document.getElementById('orders-badge');
+            if (state.orders.length > 0) {
+                ordersBadge.textContent = state.orders.length;
+                ordersBadge.classList.remove('hidden');
+            } else {
+                ordersBadge.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 7. INTERAÇÕES: FILTROS, BUSCA E NAVEGAÇÃO
+        // ==========================================
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-chip').forEach(b => {
+                    b.classList.remove('bg-indigo-600', 'text-white', 'font-semibold');
+                    b.classList.add('bg-app-card', 'text-gray-300', 'font-medium', 'border', 'border-app-border');
+                });
+                btn.classList.remove('bg-app-card', 'text-gray-300', 'font-medium', 'border', 'border-app-border');
+                btn.classList.add('bg-indigo-600', 'text-white', 'font-semibold');
+
+                state.activeFilter = btn.dataset.filter;
+                renderCatalog();
+            });
+        });
+
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search');
+
+        searchInput.addEventListener('input', (e) => {
+            state.searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', state.searchQuery === '');
+            renderCatalog();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            state.searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            renderCatalog();
+        });
+
+        function resetFilters() {
+            searchInput.value = '';
+            state.searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            document.querySelector('[data-filter="all"]').click();
+        }
+
+        function switchTab(tabName) {
+            state.currentTab = tabName;
+
+            ['home', 'favorites', 'orders', 'help'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+            });
+
+            document.getElementById('search-container').classList.toggle('hidden', tabName !== 'home');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === tabName;
+                btn.classList.toggle('text-indigo-500', isActive);
+                btn.classList.toggle('text-gray-400', !isActive);
+            });
+
+            if (tabName === 'home') renderCatalog();
+            if (tabName === 'favorites') renderFavorites();
+            if (tabName === 'orders') renderOrders();
+            if (tabName === 'help') {
+                renderReviews();
+                refreshIcons();
+            }
+        }
+
+        function toggleFavorite(event, accountId) {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+
+            const idx = state.favorites.indexOf(accountId);
+            if (idx > -1) {
+                state.favorites.splice(idx, 1);
+                showToast(`Conta #${accountId} removida dos salvos`);
+            } else {
+                state.favorites.push(accountId);
+                showToast(`Conta #${accountId} salva em Salvos!`);
+            }
+
+            persistState();
+            renderCatalog();
+            renderFavorites();
+            if (state.selectedAccountId === accountId) {
+                updateModalFavButton(accountId);
+            }
+        }
+
+        function updateModalFavButton(accountId) {
+            const btn = document.getElementById('modal-fav-btn');
+            const isFav = state.favorites.includes(accountId);
+            btn.classList.toggle('text-rose-500', isFav);
+            btn.classList.toggle('text-gray-300', !isFav);
+            btn.setAttribute('aria-pressed', String(isFav));
+            btn.innerHTML = `<i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-current' : ''}"></i>`;
+            refreshIcons();
+        }
+
+        // ==========================================
+        // 8. MODAL DE DETALHES & MARCAR COMO VENDIDA
+        // ==========================================
+        function syncDetailModalStatusUI(acc) {
+            const statusMeta = getStatusMeta(acc.status);
+            const statusBadge = document.getElementById('modal-status-badge');
+            statusBadge.textContent = statusMeta.label;
+            statusBadge.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${statusMeta.classes}`;
+
+            const buyBtn = document.getElementById('modal-buy-btn');
+            if (acc.status === 'disponivel') {
+                buyBtn.disabled = false;
+                buyBtn.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i><span>Comprar agora</span>`;
+            } else {
+                buyBtn.disabled = true;
+                buyBtn.innerHTML = `<span>Conta ${statusMeta.label}</span>`;
+            }
+
+            const toggleSoldBtn = document.getElementById('modal-toggle-sold-btn');
+            if (acc.status === 'vendida') {
+                toggleSoldBtn.textContent = 'Marcar como Disponível';
+                toggleSoldBtn.className = 'px-3 py-2 rounded-xl text-xs font-semibold border bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25 transition-colors shrink-0';
+            } else {
+                toggleSoldBtn.textContent = 'Marcar como Vendida';
+                toggleSoldBtn.className = 'px-3 py-2 rounded-xl text-xs font-semibold border bg-rose-500/15 text-rose-400 border-rose-500/30 hover:bg-rose-500/25 transition-colors shrink-0';
+            }
+
+            refreshIcons();
+        }
+
+        function toggleSelectedAccountSold() {
+            if (!state.selectedAccountId) return;
+            const acc = accountsData.find(a => a.id === state.selectedAccountId);
+            if (!acc) return;
+
+            if (acc.status === 'vendida') {
+                acc.status = 'disponivel';
+                showToast(`Conta #${acc.id} marcada como Disponível.`);
+            } else {
+                acc.status = 'vendida';
+                showToast(`Conta #${acc.id} marcada como Vendida.`);
+            }
+
+            persistState();
+            syncDetailModalStatusUI(acc);
+            renderCatalog();
+            renderFavorites();
+        }
+
+        function openDetailModal(accountId) {
+            const acc = accountsData.find(a => a.id === accountId);
+            if (!acc) return;
+
+            state.selectedAccountId = accountId;
+
+            document.getElementById('modal-id').textContent = `#${acc.id}`;
+            document.getElementById('modal-svg-preview').innerHTML = getVaultIllustrationSVG(acc.id);
+            document.getElementById('modal-game-tag').textContent = acc.gameName;
+            document.getElementById('modal-title').textContent = acc.title;
+            document.getElementById('modal-desc').textContent = acc.description;
+
+            document.getElementById('spec-game').textContent = acc.gameName;
+            document.getElementById('spec-type').textContent = acc.accountType;
+            document.getElementById('spec-level').textContent = acc.level;
+            document.getElementById('spec-resources').textContent = acc.resources;
+            document.getElementById('spec-extras').textContent = acc.extras;
+            document.getElementById('spec-id').textContent = `#${acc.id}`;
+            document.getElementById('modal-price').textContent = formatCurrency(acc.price);
+
+            syncDetailModalStatusUI(acc);
+            updateModalFavButton(accountId);
+            document.getElementById('modal-fav-btn').onclick = (e) => toggleFavorite(e, accountId);
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 9. CHECKOUT PIX REAL + ENVIO WHATSAPP
+        // ==========================================
+        function openCheckoutModal() {
+            const acc = accountsData.find(a => a.id === state.selectedAccountId);
+            if (!acc || acc.status !== 'disponivel') {
+                showToast('Esta conta não está disponível para compra.');
+                return;
+            }
+
+            const randomOrderNum = Math.floor(1000 + Math.random() * 9000);
+            const orderId = `#VP-${randomOrderNum}`;
+
+            state.currentOrder = {
+                orderId: orderId,
+                accountId: acc.id,
+                accountTitle: acc.title,
+                price: acc.price,
+                status: 'Aguardando comprovante',
+                date: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+            };
+
+            document.getElementById('chk-order-id').textContent = `PEDIDO ${orderId}`;
+            document.getElementById('chk-title').textContent = acc.title;
+            document.getElementById('chk-acc-id').textContent = `#${acc.id}`;
+            document.getElementById('chk-price').textContent = formatCurrency(acc.price);
+
+            document.getElementById('chk-receiver').textContent = CONFIG.receiverName;
+            document.getElementById('chk-bank').textContent = CONFIG.bank;
+            document.getElementById('chk-bank-name').textContent = CONFIG.bank;
+            document.getElementById('pix-code-input').value = CONFIG.pixKey;
+
+            closeDetailModal();
+            document.getElementById('checkout-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('checkout-modal').classList.add('hidden');
+        }
+
+        function copyPixCode() {
+            const copyText = document.getElementById('pix-code-input');
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                // Fallback silencioso
+            }
+            showToast('Chave Pix copiada com sucesso!');
+        }
+
+        function confirmAndSendWhatsApp() {
+            if (!state.currentOrder) return;
+
+            const alreadyExists = state.orders.some(o => o.orderId === state.currentOrder.orderId);
+            if (!alreadyExists) {
+                state.orders.unshift(state.currentOrder);
+            }
+
+            const acc = accountsData.find(a => a.id === state.currentOrder.accountId);
+            if (acc && acc.status === 'disponivel') {
+                acc.status = 'reservada';
+            }
+
+            persistState();
+            renderCatalog();
+            renderFavorites();
+            if (state.currentTab === 'orders') renderOrders();
+
+            openSupportWhatsApp(
+                state.currentOrder.orderId,
+                state.currentOrder.accountId,
+                state.currentOrder.accountTitle
+            );
+            closeCheckoutModal();
+        }
+
+        function openSupportWhatsApp(orderId = '', accountId = '', accountTitle = '') {
+            const cleanPhone = (state.whatsappPhone || CONFIG.whatsappPhone).replace(/\D/g, '');
+            let text = `Olá, ${CONFIG.receiverName.split(' ')[0]}! Vim pelo app *${CONFIG.appName}* e gostaria de atendimento sobre as contas de Jurassic World.`;
+            if (orderId && accountId) {
+                text = `Olá, ${CONFIG.receiverName.split(' ')[0]}! Realizei o Pix de *${formatCurrency(CONFIG.unitPrice)}* pelo app *${CONFIG.appName}*.\n\n` +
+                       `• *Pedido:* ${orderId}\n` +
+                       `• *Conta:* #${accountId} (${accountTitle})\n` +
+                       `• *Recebedor:* ${CONFIG.receiverName} (${CONFIG.bank})\n` +
+                       `• *Status:* Pix realizado (R$ 25,00)\n\n` +
+                       `Segue o comprovante abaixo para receber o login:`;
+            }
+            const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        // ==========================================
+        // 10. MODAL DE CONFIGURAÇÃO DO PROPRIETÁRIO
+        // ==========================================
+        function openOwnerModal() {
+            document.getElementById('owner-whatsapp-input').value = state.whatsappPhone;
+            document.getElementById('owner-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeOwnerModal() {
+            document.getElementById('owner-modal').classList.add('hidden');
+        }
+
+        function saveOwnerSettings() {
+            const rawVal = document.getElementById('owner-whatsapp-input').value.replace(/\D/g, '');
+            if (rawVal.length < 10) {
+                showToast('Digite um número válido com DDI + DDD.');
+                return;
+            }
+            state.whatsappPhone = rawVal;
+            persistState();
+            closeOwnerModal();
+            showToast('WhatsApp atualizado com sucesso!');
+        }
+
+        function resetAllStock() {
+            accountsData = buildInitialCatalog();
+            state.orders = [];
+            persistState();
+            renderCatalog();
+            renderFavorites();
+            if (state.currentTab === 'orders') renderOrders();
+            closeOwnerModal();
+            showToast('Estoque restaurado: 10 contas disponíveis!');
+        }
+
+        // Inicialização ao carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!state.whatsappPhone) {
+                state.whatsappPhone = CONFIG.whatsappPhone;
+                persistState();
+            }
+            document.getElementById('header-app-name').textContent = CONFIG.appName;
+            renderCatalog();
+            renderFavorites();
+            renderReviews();
+            refreshIcons();
+        });
+    </script>
+</body>
+</html>
